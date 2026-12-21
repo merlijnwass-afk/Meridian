@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meridian · Preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e6eeed;color:#153333;font:16px system-ui;display:grid;place-items:center;min-height:100svh}
+main{width:min(100%,440px);background:white;box-shadow:0 12px 50px #08282721;border-radius:26px;overflow:hidden}
+header,section{padding:20px 24px}header,div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:22px;letter-spacing:-.8px;margin:0}iframe{display:block;width:100%;height:clamp(230px,42svh,440px);border:0;background:#deebe5}
+button,input{font:inherit;border:0;border-radius:12px;padding:12px;min-width:0}button{background:#e8f4ef;color:#075b56;cursor:pointer;font-weight:600}button:hover{filter:brightness(.94)}
+label{width:48%;font-size:13px;font-weight:600}input{width:100%;margin-top:7px;background:#f2f5f5;font:16px monospace}
+p{font-size:14px;color:#516667}strong{font-size:12px;color:#075b56;letter-spacing:1.6px}
+#apply{width:100%;background:#075b56;color:white;padding:16px}#status{font-variant-numeric:tabular-nums}#cities{margin:16px 0}#cities button{font-size:13px;flex:auto;padding:10px 4px}
+</style>
+<main><header><h1>Meridian</h1><button id="reset">Reset</button></header>
+<iframe title="OpenStreetMap selected point" id="map"></iframe>
+<section><strong>IN-APP PREVIEW</strong>
+<p>Choose a city or enter coordinates to move the pin.</p>
+<div id="cities"><button>Amsterdam</button><button>Tokyo</button><button>New York</button></div>
+<form><div><label>Latitude<input id="lat" required></label><label>Longitude<input id="lon" required></label></div>
+<p role="status" id="status"></p><button id="apply">Simulate here</button></form></section></main>
+<script>
+const cities=[[52.3676,4.9041],[35.6812,139.7671],[40.7128,-74.006]];
+const el=id=>document.getElementById(id);
+let active=null, timer;
+function parse(a,b){
+ const n=s=>s.trim()===''?NaN:Number(s.replace(',','.'));
+ const x=n(a),y=n(b);
+ return Math.abs(x)<=90&&Math.abs(y)<=180?[x,y]:null;
+}
+function update(){
+ clearTimeout(timer);
+ const p=parse(el('lat').value,el('lon').value);
+ const label=active?'Active · '+active.map(v=>v.toFixed(5)).join(', '):'Simulation off';
+ el('status').textContent=p?label:'Use latitude ±90 and longitude ±180. '+label;
+ el('apply').disabled=!p;
+ if(!p)return;
+ const [x,y]=p;
+ timer=setTimeout(()=>{
+ const box=[Math.max(-180,y-.025),Math.max(-85,x-.015),Math.min(180,y+.025),Math.min(85,x+.015)];
+ el('map').src=Math.abs(x)>=85?'about:blank':'https://www.openstreetmap.org/export/embed.html?bbox='+box.join(',')+'&layer=mapnik&marker='+x+','+y;
+ if(Math.abs(x)>=85)el('status').textContent+=' · Outside map coverage';
+ },350);
+}
+function pick(i){[el('lat').value,el('lon').value]=cities[i];update()}
+document.querySelectorAll('#cities button').forEach((b,i)=>b.onclick=()=>pick(i));
+document.querySelector('form').onsubmit=e=>{e.preventDefault();active=parse(el('lat').value,el('lon').value);update()};
+el('lat').oninput=el('lon').oninput=update;
+el('reset').onclick=()=>{active=null;pick(0)};
+pick(0);
+</script></html>
